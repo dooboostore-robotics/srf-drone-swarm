@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). No version has been released yet.
+
+## [Unreleased]
+
+### Added
+
+- `Plan`, `Flight`, `assign` and `preview`, `SwarmLeaderNode`, `SwarmMemberNode`, and the device interfaces `FlightDevice`, `LightDevice`, `BatteryDevice`, moved out of [srf-examples](https://github.com/dooboostore-robotics/srf-examples) `tests/swarm`.
+- Each drone holds the plan and flies it by itself. Without its leader it goes on for `Plan::alone` seconds (10); then it stops, and the others stop at the same moment of the plan.
+- A drone that hears nothing assumes that the others are where the plan puts them.
+
+### Fixed
+
+- Places and leader messages that a blocked radio delivers late count as old: they carry the time when they were measured. Before, a leader could take a place from two seconds ago for the current one and stop the show.
+- An older order that was paused and goes on again no longer takes drones back from a newer order.
+- One leader at a time decides when a flight stops and goes on: the one that changed the plan last, or another one when that is silent for 1 s. Before, two leaders wrote over each other and their drones ended up metres apart in the plan.
