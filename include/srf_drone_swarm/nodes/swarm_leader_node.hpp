@@ -21,6 +21,7 @@ namespace srf_drone_swarm {
 class SwarmLeaderNode final : public srf_engine::Node {
  public:
   SwarmLeaderNode(srf_engine::Context& context, const std::string& members, const Vec3& color, double alone = 10.0);  // alone: Plan::alone
+  ~SwarmLeaderNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 
  private:
   void order(const srf_engine::msgs::String& text);

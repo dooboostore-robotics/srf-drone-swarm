@@ -18,3 +18,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Places and leader messages that a blocked radio delivers late count as old: they carry the time when they were measured. Before, a leader could take a place from two seconds ago for the current one and stop the show.
 - An older order that was paused and goes on again no longer takes drones back from a newer order.
 - One leader at a time decides when a flight stops and goes on: the one that changed the plan last, or another one when that is silent for 1 s. Before, two leaders wrote over each other and their drones ended up metres apart in the plan.
+- Closing a leader or a drone no longer crashes when a message arrives at that moment.

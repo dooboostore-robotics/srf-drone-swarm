@@ -1,10 +1,14 @@
 // 드론은 계획을 갖고 스스로 난다: 조장이 조용해도 정해진 만큼 더 가고, 조장이 셈한 바로 그 자리에 선다
+#include <atomic>
 #include <chrono>
 #include <cmath>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
+#include "srf_drone_swarm/nodes/swarm_leader_node.hpp"
 #include "srf_drone_swarm/nodes/swarm_member_node.hpp"
 #include "srf_engine/context.hpp"
 #include "test_framework.hpp"
@@ -131,4 +135,27 @@ SRF_TEST(a_silent_neighbor_is_where_the_plan_puts_it) {
   rig.tell(plan);
   rig.alive(1.0);  // 조장은 d2 를 말하지 않는다
   CHECK((*rig.device.position())[1] < -0.02);
+}
+
+SRF_TEST(a_leader_may_be_closed_while_messages_arrive) {
+  // 끄는 동안에도 드론의 소식은 계속 온다: 콜백이 지워진 멤버를 만지면 죽는다
+  for (int round = 0; round < 100; ++round) {
+    srf_engine::Context context;
+    std::atomic<bool> stop{false};
+    auto leader = std::make_unique<SwarmLeaderNode>(context, "drone.*", Vec3{1.0, 0.5, 0.1});
+    std::vector<std::thread> drones;
+    for (int k = 0; k < 4; ++k) drones.emplace_back([&, k] {
+      srf_engine::msgs::PoseStamped pose;
+      for (int i = 0; !stop; ++i) {
+        pose.header.frame_id = std::to_string(k) + "_" + std::to_string(i % 500);
+        context.topics().publish("swarm/pose", pose);
+        context.topics().publish("swarm/home", pose);
+        context.topics().publish("swarm/devices", String{R"({"light": null})"});
+      }
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    leader.reset();
+    stop = true;
+    for (auto& drone : drones) drone.join();
+  }
 }

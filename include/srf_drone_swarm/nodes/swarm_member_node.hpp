@@ -24,6 +24,7 @@ namespace srf_drone_swarm {
 class SwarmMemberNode final : public srf_engine::Node {
  public:
   SwarmMemberNode(srf_engine::Context& context, FlightDevice& flight, LightDevice* light, BatteryDevice* battery, double top_speed);
+  ~SwarmMemberNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
   [[nodiscard]] bool lost() const { return lost_; }                // 조장의 말이 없다
   [[nodiscard]] std::string leader() const;                        // 마지막으로 나를 부른 조장
   [[nodiscard]] double error() const { return error_; }            // m: 갈 자리까지
