@@ -23,11 +23,11 @@ flowchart LR
 | `flight.hpp` | `Plan` (scenes with one point for each drone), `assign` (who flies where), `Flight` (the plan at a moment), `preview` (fly it in calculation first) |
 | `nodes/swarm_leader_node.hpp` | `SwarmLeaderNode`: takes orders, shares the plan, tells everyone where the others are |
 | `nodes/swarm_member_node.hpp` | `SwarmMemberNode`: flies the plan, keeps away from the others, lands when the battery is empty |
-| `flight_device.hpp` · `light_device.hpp` · `battery_device.hpp` | What your drone implements: the flight controller, and an LED module and a battery if it has them |
+| `flight_base_hardware.hpp` · `light_base_hardware.hpp` · `battery_base_hardware.hpp` | What your drone implements: the flight controller, and an LED module and a battery if it has them |
 
 ## Use
 
-On the drone. `MyFlight` is your `FlightDevice`: it tells the position and takes a velocity.
+On the drone. `MyFlight` is your `FlightBaseHardware`: it tells the position and takes a velocity.
 
 ```cpp
 #include "srf_drone_swarm/nodes/swarm_member_node.hpp"

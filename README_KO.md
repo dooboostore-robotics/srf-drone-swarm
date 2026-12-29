@@ -23,11 +23,11 @@ flowchart LR
 | `flight.hpp` | `Plan` (장면마다 드론 하나에 점 하나), `assign` (누가 어디로), `Flight` (어느 때의 계획), `preview` (먼저 계산으로 날려 보기) |
 | `nodes/swarm_leader_node.hpp` | `SwarmLeaderNode`: 명령을 받고, 계획을 나누고, 서로 어디 있는지 알려 준다 |
 | `nodes/swarm_member_node.hpp` | `SwarmMemberNode`: 계획대로 날고, 남을 피하고, 배터리가 다 되면 내려앉는다 |
-| `flight_device.hpp` · `light_device.hpp` · `battery_device.hpp` | 드론 쪽에서 구현할 것: 비행 컨트롤러, 있으면 LED 모듈과 배터리 |
+| `flight_base_hardware.hpp` · `light_base_hardware.hpp` · `battery_base_hardware.hpp` | 드론 쪽에서 구현할 것: 비행 컨트롤러, 있으면 LED 모듈과 배터리 |
 
 ## 쓰기
 
-드론에서. `MyFlight` 는 직접 만든 `FlightDevice` 다: 자리를 알려 주고 속도를 받는다.
+드론에서. `MyFlight` 는 직접 만든 `FlightBaseHardware` 다: 자리를 알려 주고 속도를 받는다.
 
 ```cpp
 #include "srf_drone_swarm/nodes/swarm_member_node.hpp"

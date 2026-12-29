@@ -5,9 +5,9 @@
 #include <optional>
 #include <string>
 
-#include "srf_drone_swarm/battery_device.hpp"
-#include "srf_drone_swarm/flight_device.hpp"
-#include "srf_drone_swarm/light_device.hpp"
+#include "srf_drone_swarm/battery_base_hardware.hpp"
+#include "srf_drone_swarm/flight_base_hardware.hpp"
+#include "srf_drone_swarm/light_base_hardware.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_tf/tf_topics.hpp"
@@ -23,7 +23,7 @@ namespace srf_drone_swarm {
 //   조장의 말이 끊기면 계획대로 Plan::alone 초를 더 가고, 그래도 없으면 그 자리에 떠서 빨간 불을 켜고 기다린다. 그동안 남들도 계획대로 간다고 보고 피한다 — 새 조장에게 붙는 것은 네트워크가 한다 (app.yaml 의 fallback)
 class SwarmMemberNode final : public srf_engine::Node {
  public:
-  SwarmMemberNode(srf_engine::Context& context, FlightDevice& flight, LightDevice* light, BatteryDevice* battery, double top_speed);
+  SwarmMemberNode(srf_engine::Context& context, FlightBaseHardware& flight, LightBaseHardware* light, BatteryBaseHardware* battery, double top_speed);
   ~SwarmMemberNode() override { shutdown(); }  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
   [[nodiscard]] bool lost() const { return lost_; }                // 조장의 말이 없다
   [[nodiscard]] std::string leader() const;                        // 마지막으로 나를 부른 조장
@@ -35,9 +35,9 @@ class SwarmMemberNode final : public srf_engine::Node {
   [[nodiscard]] double leader_time(double now);  // 조장의 벽시계
   void tick();
 
-  FlightDevice& flight_;
-  LightDevice* light_;
-  BatteryDevice* battery_;
+  FlightBaseHardware& flight_;
+  LightBaseHardware* light_;
+  BatteryBaseHardware* battery_;
   int ticks_ = 0;
   srf_tf::TransformBroadcaster tf_{*this};
   double top_speed_;

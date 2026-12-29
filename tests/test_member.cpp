@@ -21,7 +21,7 @@ namespace {
 double steady() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 double wall() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 
-class FakeFlight final : public FlightDevice {  // 시킨 속도 그대로
+class FakeFlight final : public FlightBaseHardware {  // 시킨 속도 그대로
  public:
   void start() override {}
   void stop() override {}

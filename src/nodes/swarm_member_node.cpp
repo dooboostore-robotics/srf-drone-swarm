@@ -29,7 +29,7 @@ std::optional<Vec3> triple(const Json& json) {
 }
 }  // namespace
 
-SwarmMemberNode::SwarmMemberNode(srf_engine::Context& context, FlightDevice& flight, LightDevice* light, BatteryDevice* battery, double top_speed) : Node(context, "swarm_member"), flight_(flight), light_(light), battery_(battery), top_speed_(top_speed) {
+SwarmMemberNode::SwarmMemberNode(srf_engine::Context& context, FlightBaseHardware& flight, LightBaseHardware* light, BatteryBaseHardware* battery, double top_speed) : Node(context, "swarm_member"), flight_(flight), light_(light), battery_(battery), top_speed_(top_speed) {
   publisher_ = create_publisher<srf_engine::msgs::PoseStamped>("swarm/pose");
   subscription_ = subscribe<srf_engine::msgs::String>("swarm/command", [this](const srf_engine::msgs::String& text) { command(text); });
   plans_subscription_ = subscribe<srf_engine::msgs::String>("swarm/plans", [this](const srf_engine::msgs::String& text) { plans(text); }, srf_engine::QOS_LATCHED);

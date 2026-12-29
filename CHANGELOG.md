@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**: one pattern for the names of all drivers: `FlightDevice` → `FlightBaseHardware`, `LightDevice` → `LightBaseHardware`, `BatteryDevice` → `BatteryBaseHardware`, `MavlinkFlight` → `MavlinkFlightHardware`, `MavlinkBattery` → `MavlinkBatteryHardware`, `SimulatedFlight` → `SimulatedFlightHardware`, `SimulatedLight` → `SimulatedLightHardware`, `SimulatedBattery` → `SimulatedBatteryHardware`, and their files likewise (`..._hardware`, `..._sensor`).
+
 ### Added
 
 - `Plan`, `Flight`, `assign` and `preview`, `SwarmLeaderNode`, `SwarmMemberNode`, and the device interfaces `FlightDevice`, `LightDevice`, `BatteryDevice`, moved out of [srf-examples](https://github.com/dooboostore-robotics/srf-examples) `tests/swarm`.
