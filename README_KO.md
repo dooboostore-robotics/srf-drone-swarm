@@ -4,7 +4,7 @@
 
 **드론 여럿이 가는 길에서 부딪히지 않고 함께 난다.** 조장들이 계획 하나를 나눠 갖는다. 드론도 저마다 계획을 갖고 스스로 날아서, 무선이 잠깐 끊겨도 달라지는 것이 없다.
 
-> 실물 드론은 아직 날려 보지 않았다. 시뮬레이터에서 48대로 시험한다: [tests/swarm](https://github.com/dooboostore-robotics/srf-examples/blob/main/tests/swarm/README_KO.md).
+> 실물 드론은 아직 날려 보지 않았다. 시뮬레이터에서 48대로 시험한다: [examples/swarm](https://github.com/dooboostore-robotics/srf-examples/blob/main/examples/swarm/README_KO.md).
 
 ```mermaid
 flowchart LR

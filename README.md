@@ -4,7 +4,7 @@ English · [한국어](README_KO.md)
 
 **Fly many drones together without collisions on the way.** Leaders share one plan. Every drone has the plan and flies it by itself, so a short radio loss changes nothing.
 
-> No real drone has flown this. It is tested in simulation with 48 drones: [tests/swarm](https://github.com/dooboostore-robotics/srf-examples/tree/main/tests/swarm).
+> No real drone has flown this. It is tested in simulation with 48 drones: [examples/swarm](https://github.com/dooboostore-robotics/srf-examples/tree/main/examples/swarm).
 
 ```mermaid
 flowchart LR
