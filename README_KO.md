@@ -27,7 +27,7 @@ flowchart LR
 
 ## 쓰기
 
-드론에서. `MyFlight` 는 직접 만든 `FlightBaseHardware` 다: 자리를 알려 주고 속도를 받는다.
+드론에서. `MyFlight` 는 직접 만든 `FlightBaseHardware` 다: 자리와 모터가 도는지를 알려 주고 속도를 받는다.
 
 ```cpp
 #include "srf_drone_swarm/nodes/swarm_member_node.hpp"
@@ -58,7 +58,7 @@ srf_drone_swarm::SwarmLeaderNode leader(context, "drone.*", {1.0, 0.5, 0.1});
 | `scenes[].colors` | 안 적어도 된다, 0–1. `hold`: 머무는 시간 (초) |
 | `loop` | 끝나면 처음부터 다시 |
 | `keep` | 1번 드론이 1번 점으로. 없으면 조장이 고른다 |
-| `freeze` | 장면 없이: 그 자리에 선다 |
+| `freeze` | 장면 없이: 드론마다 이 말을 들은 그 자리에 선다. 소식이 끊긴 드론이 있어도 나머지는 서고, 모터가 꺼진 드론은 꺼진 채로 있다 |
 | `{"pause": id}` · `{"resume": id}` | 멈추고 이어 하기 |
 
 `swarm/check` 는 같은 명령을 받아 날리지 않고, `swarm/preview` 로 길과 가장 가까운 거리와 빠르기를 답한다.
@@ -73,7 +73,8 @@ srf_drone_swarm::SwarmLeaderNode leader(context, "drone.*", {1.0, 0.5, 0.1});
 ## 한계
 
 - **따로 내린 두 명령의 길은 엇갈릴 수 있다.** 서 있는 다른 조를 가로질러 보낼 수도 있다. 서로 밀어내지만 보장은 없다: 21 cm 까지 가까워졌고, 32 cm 인 드론에게는 부딪힌 것이다.
-- 무선이 끊긴 드론에게는 `정지` 가 닿지 않는다: 10초까지 계획대로 난다.
+- 무선이 끊긴 드론에게는 `정지` 가 닿지 않는다: 10초까지 계획대로 날고, 선 드론과 부딪힐 수 있다. 다시 닿으면 그때 있는 자리에 선다.
+- 땅에 있어도 모터가 돌고 있으면 (PX4 가 스스로 끄기 전), `freeze` 뒤에 GPS 높이가 흔들릴 때 조금 뜰 수 있다.
 - 10초를 넘는 끊김 둘이 겹치면 서는 때가 서로 다를 수 있다.
 - 드론의 크기 (반지름 0.16 m) 는 코드에 정해져 있다: `flight.hpp` 의 `kSpacing`, `swarm_member_node.cpp` 의 `kNear`.
 - 조장들의 시계가 맞아야 한다 (NTP). 드론은 스스로 맞춘다.

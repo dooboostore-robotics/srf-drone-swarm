@@ -27,7 +27,7 @@ flowchart LR
 
 ## Use
 
-On the drone. `MyFlight` is your `FlightBaseHardware`: it tells the position and takes a velocity.
+On the drone. `MyFlight` is your `FlightBaseHardware`: it tells the position and whether the motors run, and takes a velocity.
 
 ```cpp
 #include "srf_drone_swarm/nodes/swarm_member_node.hpp"
@@ -58,7 +58,7 @@ An order is a JSON text on `swarm/order`:
 | `scenes[].colors` | Optional, 0–1. `hold`: s to stay there |
 | `loop` | Begin again after the last scene |
 | `keep` | Drone 1 flies to point 1, and so on. Without it, the leader chooses |
-| `freeze` | No scenes: stop where you are |
+| `freeze` | No scenes: stop where you are. Each drone stops where it hears it; silent drones do not hold up the others, and a drone whose motors are off stays off |
 | `{"pause": id}` · `{"resume": id}` | Stop and go on |
 
 `swarm/check` takes the same order, flies nothing, and answers on `swarm/preview` with the paths, the nearest distance and the speed.
@@ -73,7 +73,8 @@ An order is a JSON text on `swarm/order`:
 ## Limits
 
 - **Two separate orders can cross**, and a group can be sent through another one that stands still. The drones push each other away, but nothing is guaranteed: they came as near as 21 cm, which is a collision for a drone of 32 cm.
-- `STOP` does not reach a drone without radio: it flies its plan for up to 10 s.
+- `STOP` does not reach a drone without radio: it flies its plan for up to 10 s, and can hit a drone that has stopped. If it hears again, it stops where it is then.
+- A drone that stands on the ground with its motors still running (PX4 has not switched them off yet) can lift a little on `freeze` when its GPS height wavers.
 - Two radio losses that both last longer than 10 s and overlap can end at different moments.
 - The size of the drone (radius 0.16 m) is fixed in the code: `kSpacing` in `flight.hpp`, `kNear` in `swarm_member_node.cpp`.
 - The clocks of the leaders must agree (NTP). The drones correct theirs.

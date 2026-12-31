@@ -58,6 +58,7 @@ if(SRF_DRONE_SWARM_BUILD_TESTS)
   add_executable(srf_drone_swarm_tests
     tests/test_flight.cpp
     tests/test_member.cpp
+    tests/test_stop.cpp
     ${SRF_ENGINE_SOURCE_DIR}/tests/test_main.cpp)
   target_include_directories(srf_drone_swarm_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests)
   target_link_libraries(srf_drone_swarm_tests PRIVATE srf_drone_swarm::srf_drone_swarm)

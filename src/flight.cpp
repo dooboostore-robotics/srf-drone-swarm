@@ -17,10 +17,15 @@ double number(const Json& json, double low, double high, const char* what) {
   if (!(value >= low && value <= high)) throw std::invalid_argument(std::string(what) + " is not in range");  // NaN 도
   return value;
 }
-Vec3 point(const Json& json, double lowest) {
+Vec3 numbers(const Json& json, const Vec3& low, const Vec3& high) {
   if (!json.is_array() || json.as_array().size() != 3) throw std::invalid_argument("a point is [x, y, z]");
   const auto& p = json.as_array();
-  return {number(p[0], -60, 60, "x"), number(p[1], -60, 60, "y"), number(p[2], lowest, 40, "z")};
+  return {number(p[0], low[0], high[0], "x"), number(p[1], low[1], high[1], "y"), number(p[2], low[2], high[2], "z")};
+}
+Vec3 point(const Json& json, double lowest) { return numbers(json, {-60, -60, lowest}, {60, 60, 40}); }
+Vec3 anywhere(const Json& json) {
+  constexpr double far = std::numeric_limits<double>::max();
+  return numbers(json, {-far, -far, -far}, {far, far, far});
 }
 Json triple(const Vec3& p) {
   Json out = Json::array();
@@ -35,9 +40,12 @@ Plan Plan::from_json(const Json& json, bool order) {
   if (out.id.empty() || out.id.size() > 80) throw std::invalid_argument("id is missing");
   out.freeze = json["freeze"].as_bool();
   if (!json["units"].is_array() || (!out.freeze && !json["scenes"].is_array())) throw std::invalid_argument("units and scenes are lists");
-  for (const auto& unit : json["units"].as_array()) out.units.push_back(unit.as_string());
+  // 멈추라는 명령은 되도록 받는다: 이름이 겹치면 하나로 치고, 1000 대까지, 울타리 밖의 드론도 (아래의 from)
+  std::set<std::string> names;
+  for (const auto& unit : json["units"].as_array())
+    if (names.insert(unit.as_string()).second || !out.freeze || !order) out.units.push_back(unit.as_string());
   const std::size_t n = out.units.size();
-  if (n == 0 || n > 200 || std::set<std::string>(out.units.begin(), out.units.end()).size() != n) throw std::invalid_argument("units: 1 to 200 different names");
+  if (n == 0 || n > (out.freeze ? 1000U : 200U) || names.size() != n) throw std::invalid_argument(out.freeze ? "units: 1 to 1000 different names" : "units: 1 to 200 different names");
   if (!out.freeze) for (const auto& given : json["scenes"].as_array()) {
     Scene scene;
     if (!given["points"].is_array() || given["points"].as_array().size() != n) throw std::invalid_argument("a scene needs one point for every unit");
@@ -57,7 +65,7 @@ Plan Plan::from_json(const Json& json, bool order) {
   }
   if (!out.freeze && (out.scenes.empty() || out.scenes.size() > 60)) throw std::invalid_argument("1 to 60 scenes");
   out.loop = json["loop"].as_bool(), out.keep = json["keep"].as_bool();
-  out.speed = number(json.contains("speed") ? json["speed"] : Json(1.0), 0.1, 3.0, "speed");
+  if (!out.freeze) out.speed = number(json.contains("speed") ? json["speed"] : Json(1.0), 0.1, 3.0, "speed");
   if (order) return out;
   out.leader = json["leader"].as_string();
   out.start = number(json["start"], 0, 1e12, "start");
@@ -69,7 +77,7 @@ Plan Plan::from_json(const Json& json, bool order) {
   if (json["without"].is_array())
     for (const auto& unit : json["without"].as_array()) out.without.push_back(unit.as_string());
   if (!json["from"].is_array() || json["from"].as_array().size() != n) throw std::invalid_argument("from needs one point for every unit");
-  for (const auto& p : json["from"].as_array()) out.from.push_back(point(p, -5.0));  // 있는 자리는 잰 값이다: 땅에 있어도 GPS 는 조금 아래라고 할 수 있다
+  for (const auto& p : json["from"].as_array()) out.from.push_back(out.freeze ? anywhere(p) : point(p, -5.0));  // 있는 자리는 잰 값이다: 땅에 있어도 GPS 는 조금 아래라고 할 수 있다
   return out;
 }
 

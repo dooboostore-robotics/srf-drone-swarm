@@ -19,7 +19,7 @@ namespace srf_drone_swarm {
 //   내는 것 swarm/pose (PoseStamped), swarm/home (처음 자리, latched), swarm/devices (String JSON) {light: LED 모듈에서 읽은 색, battery: 0 ~ 1, voltage} — null = 모른다
 //          tf (map → base_footprint = 바닥에 내린 자리 → base_link = 높이): viz 의 2D · 3D 지도가 드론을 그리게
 //   배터리가 5 % 아래면 조장의 말을 듣지 않고 그 자리에 내려앉는다 (떨어지는 것보다 낫다)
-//   첫 계획을 받기 전에는 날지 않는다
+//   첫 계획을 받기 전에는 날지 않는다. 정지는 모터가 도는 드론만 세운다: 들은 그 자리에. 꺼진 드론에게는 속도를 시키지 않는다
 //   조장의 말이 끊기면 계획대로 Plan::alone 초를 더 가고, 그래도 없으면 그 자리에 떠서 빨간 불을 켜고 기다린다. 그동안 남들도 계획대로 간다고 보고 피한다 — 새 조장에게 붙는 것은 네트워크가 한다 (app.yaml 의 fallback)
 class SwarmMemberNode final : public srf_engine::Node {
  public:
@@ -46,7 +46,8 @@ class SwarmMemberNode final : public srf_engine::Node {
   bool landing_ = false;  // 배터리가 다 됐다
   std::optional<Flight> flight_plan_;
   std::size_t place_ = 0;  // 그 계획에서 내 순번
-  bool left_out_ = false;  // 나를 빼고 이어 한다: 그 자리에
+  bool left_out_ = false;  // 정지, 또는 나를 빼고 이어 한다: 그 자리에
+  bool hold_ = false;      // 그 말을 막 들었다: 다음에 아는 자리가 설 자리다
   std::optional<Vec3> color_;  // 조장의 색: 계획에 색이 없을 때
   double heard_ = 0.0, ticked_ = 0.0, clock_offset_ = 0.0, clock_when_ = 0.0;  // 단조 시계
   struct Other {

@@ -19,6 +19,7 @@ constexpr double kLand = 0.05;      // 남은 배터리
 constexpr double kHold = 2.5;      // 1/s: 바람 0.15 m/s 에 6 cm 밀린다. 비행 컨트롤러가 0.15 초 늦게 따라오므로 더 크면 출렁인다
 constexpr double kStale = 0.3;      // s: 남의 자리가 이보다 오래되면 계획에서 셈한다
 constexpr double kNear = 0.55;      // m: 이보다 가까우면 밀려난다
+constexpr double kStray = 1.0;      // m: 세워 둔 드론이 이보다 벗어나 있으면 되돌아가지 않고 새 자리에 선다 (바람, GPS 가 튄 때에 들은 정지)
 double steady() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 double length(const Vec3& v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 std::optional<Vec3> triple(const Json& json) {
@@ -75,9 +76,9 @@ void SwarmMemberNode::plans(const srf_engine::msgs::String& text) {
         if (!(plan.id == now.id ? plan.newer_than(now) : plan.later_than(now))) continue;  // 막 켜진 조장은 옛것을 줄 수 있다
       }
       place_ = static_cast<std::size_t>(me - plan.units.begin());
-      const bool out = std::count(plan.without.begin(), plan.without.end(), context().name()) != 0;
-      if (out && !left_out_) goal_ = flight_.position();
-      left_out_ = out;
+      // 정지는 듣는 그 자리에: 조장이 적은 자리 (from) 는 늦게 들은 드론에게 되돌아가는 길이고, 땅에서 새로 켠 드론에게는 공중이고, GPS 가 튀면 아무 데나다
+      const bool out = plan.freeze || std::count(plan.without.begin(), plan.without.end(), context().name()) != 0;
+      hold_ = out && (hold_ || !left_out_), left_out_ = out;
       flight_plan_.emplace(std::move(plan));
     } catch (const std::exception& error) {
       logger().warn("plan refused: %s", error.what());
@@ -112,7 +113,7 @@ void SwarmMemberNode::tick() {
   }
   const double now = steady();
   const auto place = flight_.position();
-  if (!place) return flight_.set_velocity({});  // 자리를 모르면 날지 않는다: 조용한 드론이 된다
+  if (!place || !std::isfinite(length(*place))) return flight_.set_velocity({});  // 자리를 모르면 날지 않는다: 조용한 드론이 된다
   const Vec3 at = *place;
   if (!home_) {
     home_ = at;
@@ -135,6 +136,10 @@ void SwarmMemberNode::tick() {
   ticked_ = now, lost_ = silent > kLost;
   const double alone = flight_plan_ ? flight_plan_->plan().alone : 0.0;
   const double time = leader_time(now) - std::max(0.0, silent - alone);  // 혼자 갈 시간을 다 쓰면 계획의 시계가 선다
+  if (left_out_) {
+    if (!flight_.flying()) goal_.reset();  // 땅에서는 아무 속도도 시키지 않는다: GPS 의 높이가 흔들리면 뜨라는 말이 되어 시동이 걸린다
+    else if (hold_ || !goal_ || length({at[0] - (*goal_)[0], at[1] - (*goal_)[1], at[2] - (*goal_)[2]}) > kStray) goal_ = at, hold_ = false;
+  }
   Vec3 goal_velocity{};
   std::optional<Vec3> color = color_;
   if (flight_plan_ && !left_out_ && !landing_) {
@@ -157,10 +162,10 @@ void SwarmMemberNode::tick() {
   error_ = length(off);
   auto others = others_;
   std::erase_if(others, [&](const auto& one) { return now - one.second.when > 1.0; });
-  if (flight_plan_) {  // 소식이 오래된 드론은 계획대로 있다고 본다
-    const auto& units = flight_plan_->plan().units;
+  if (flight_plan_ && !flight_plan_->plan().freeze) {  // 소식이 오래된 드론은 계획대로 있다고 본다. 정지했거나 계획에서 빠진 드론은 거기 없다
+    const auto &units = flight_plan_->plan().units, &without = flight_plan_->plan().without;
     for (std::size_t i = 0; i < units.size(); ++i)
-      if (const auto other = others.find(units[i]); i != place_ && (other == others.end() || now - other->second.when > kStale)) others[units[i]] = {flight_plan_->at(i, time).at, now};
+      if (const auto other = others.find(units[i]); i != place_ && std::count(without.begin(), without.end(), units[i]) == 0 && (other == others.end() || now - other->second.when > kStale)) others[units[i]] = {flight_plan_->at(i, time).at, now};
   }
   for (const auto& [name, other] : others) {
     const Vec3 away{at[0] - other.at[0], at[1] - other.at[1], at[2] - other.at[2]};

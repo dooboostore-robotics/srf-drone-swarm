@@ -115,6 +115,20 @@ SRF_TEST(wrong_orders_are_refused) {
   CHECK(starts("[[0,0,-0.02],[1,0,0]]") && !starts("[[0,0,-9],[1,0,0]]"));
 }
 
+SRF_TEST(a_stop_is_taken_where_a_move_is_refused) {
+  Plan stop;
+  stop.id = "a", stop.leader = "l", stop.start = stop.ordered = 1.0, stop.freeze = true;
+  for (int i = 0; i < 300; ++i) stop.units.push_back("d" + std::to_string(i)), stop.from.push_back({100.0 + i, 0.0, 55.0});  // 많고, 울타리 밖이다
+  const Plan told = Plan::from_json(*Json::parse(stop.to_json().dump()), false);
+  CHECK(told.from == stop.from);
+  stop.units.assign(1001, "");
+  for (std::size_t i = 0; i < stop.units.size(); ++i) stop.units[i] = std::to_string(i);
+  bool taken = true;
+  try { (void)Plan::from_json(*Json::parse(stop.to_json().dump()), true); } catch (const std::invalid_argument&) { taken = false; }
+  CHECK(!taken);
+  CHECK_EQ(Plan::from_json(*Json::parse(R"({"id":"a","units":["d1","d2","d1"],"freeze":true,"speed":99})"), true).units.size(), 2U);
+}
+
 SRF_TEST(a_stop_in_the_future_is_flown_to) {
   std::mt19937 random(6);
   Plan first = plan(random, 6, 2, false), stopped = first;

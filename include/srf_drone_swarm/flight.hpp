@@ -37,7 +37,7 @@ struct Plan {
   bool loop = false;  // 끝나면 첫 장면부터 다시
   bool keep = false;  // i 번째 드론이 i 번째 점으로 (모양 그대로 옮길 때)
   double speed = 1.0;  // m/s: 가장 멀리 가는 드론의 가장 빠를 때
-  bool freeze = false;  // 지금 있는 자리에 선다 (급히 멈출 때): 장면이 없고, 서로 가까워도 거절하지 않는다
+  bool freeze = false;  // 지금 있는 자리에 선다 (급히 멈출 때): 장면이 없고, 서로 가까워도 · 울타리 밖이어도 거절하지 않는다. 드론은 이 말을 듣는 때 있는 자리에 선다: from 은 조장이 마지막으로 본 자리일 뿐이다
 
   // 명령 (id · units · scenes · loop · keep · speed) 과 계획 (+ leader · start · from) 은 같은 꼴이다. 잘못된 것은 까닭을 적은 std::invalid_argument
   static Plan from_json(const srf_engine::Json& json, bool order);

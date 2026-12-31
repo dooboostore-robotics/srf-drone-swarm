@@ -3,11 +3,11 @@
 #include <chrono>
 #include <cmath>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "fake_flight.hpp"
 #include "srf_drone_swarm/nodes/swarm_leader_node.hpp"
 #include "srf_drone_swarm/nodes/swarm_member_node.hpp"
 #include "srf_engine/context.hpp"
@@ -18,41 +18,11 @@ using srf_engine::Json;
 using srf_engine::msgs::String;
 
 namespace {
-double steady() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 double wall() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
-
-class FakeFlight final : public FlightBaseHardware {  // 시킨 속도 그대로
- public:
-  void start() override {}
-  void stop() override {}
-  void connect() override {}
-  void disconnect() override {}
-  [[nodiscard]] bool is_connected() const override { return true; }
-  [[nodiscard]] std::optional<Vec3> position() const override {
-    std::lock_guard<std::mutex> lock(mutex_);
-    move();
-    return at_;
-  }
-  void set_velocity(const Vec3& velocity) override {
-    std::lock_guard<std::mutex> lock(mutex_);
-    move(), velocity_ = velocity;
-  }
-
- private:
-  void move() const {
-    const double now = steady();
-    for (int i = 0; i < 3; ++i) at_[i] += velocity_[i] * (now - when_);
-    when_ = now;
-  }
-  mutable std::mutex mutex_;
-  mutable Vec3 at_{0.0, 0.0, 1.0};
-  mutable double when_ = steady();
-  Vec3 velocity_{};
-};
 
 struct Rig {
   srf_engine::Context context{[] { srf_engine::Context::Options options; options.name = "d1"; return options; }()};
-  FakeFlight device;
+  FakeFlight device{{0.0, 0.0, 0.0}};
   SwarmMemberNode member{context, device, nullptr, nullptr, 3.0};
   srf_engine::Node leader{context, "leader"};
   srf_engine::Publisher<String> command = leader.create_publisher<String>("swarm/command"), plans = leader.create_publisher<String>("swarm/plans", srf_engine::QOS_LATCHED);
@@ -82,7 +52,7 @@ Plan flight(double alone) {
 SRF_TEST(nothing_flies_before_a_plan) {
   Rig rig;
   rig.alive(0.4);
-  CHECK((*rig.device.position() == Vec3{0.0, 0.0, 1.0}));
+  CHECK((*rig.device.position() == Vec3{0.0, 0.0, 0.0}));
 }
 
 SRF_TEST(a_drone_without_its_leader_goes_on_and_stops_where_the_leader_expects) {
@@ -128,12 +98,77 @@ SRF_TEST(a_drone_left_out_stays_where_it_is) {
   CHECK(far(at, *rig.device.position()) < 0.15 && at[0] < 4.0);
 }
 
+SRF_TEST(a_stopped_drone_stands_where_it_heard_the_stop) {
+  Rig rig;
+  Plan plan = flight(5.0);
+  rig.tell(plan);
+  rig.alive(1.5);
+  const Vec3 heard = *rig.device.position();
+  plan.id = "stop", plan.ordered = wall(), plan.freeze = true, plan.scenes.clear();
+  plan.from = {{-9, 0, 1}, {heard[0], heard[1] + 0.3, heard[2]}};  // 조장은 오래전에 보았다. d2 는 조용하다: 거기 있다고 보고 비키지도 않는다
+  rig.tell(plan);
+  rig.alive(1.5);
+  const Vec3 stands = *rig.device.position();
+  CHECK(heard[0] > 0.5 && far(heard, stands) < 0.3);
+  rig.device.gps({0, 0.4, 0});
+  rig.alive(1.0);
+  CHECK_NEAR(stands[1], (*rig.device.position())[1], 0.05);  // 조금 밀리면 돌아온다
+  rig.device.gps({0, 0, 0});
+  rig.alive(1.5);
+  CHECK(far(stands, *rig.device.position()) < 0.05);
+}
+
+SRF_TEST(a_drone_stopped_low_holds_its_place_until_somebody_puts_it_down) {
+  Rig rig;
+  Plan plan = flight(5.0);
+  plan.from = {{0, 0, 0}, {0, 2, 0}}, plan.scenes[0].points = {{0, 0, 0.25}, {0, 2, 0.25}};  // GPS 가 5 cm 틀린 0.3 m
+  rig.tell(plan);
+  rig.alive(1.5);
+  plan.id = "stop", plan.ordered = wall(), plan.freeze = true, plan.scenes.clear();
+  rig.tell(plan);
+  rig.alive(0.5);
+  const Vec3 stands = *rig.device.position();
+  CHECK_NEAR(0.25, stands[2], 0.03);
+  rig.device.push({0, 0.4, 0});
+  rig.alive(1.5);
+  CHECK(far(stands, *rig.device.position()) < 0.05);
+  rig.device.push({0, 0, -stands[2]});
+  rig.alive(0.5);
+  CHECK_EQ(0.0, rig.device.fastest());
+}
+
+SRF_TEST(a_stop_does_not_start_a_drone_that_has_landed) {
+  Rig rig;
+  Plan plan = flight(5.0);
+  plan.scenes = {{{{0, 0, 1}, {0, 2, 1}}, {}, 0.0}, {{{0, 0, 0}, {0, 2, 0}}, {}, 0.0}};
+  rig.tell(plan);
+  rig.alive(3.5);
+  CHECK(rig.device.fastest() > 0.5 && far(*rig.device.position(), {0, 0, 0}) < 0.05);
+  plan.id = "stop", plan.ordered = wall(), plan.freeze = true, plan.scenes.clear();
+  rig.tell(plan);
+  rig.alive(0.3);
+  const Vec3 ground = *rig.device.position();
+  rig.device.gps({0, 0, -0.5});  // 높이가 흔들린다: 되돌아가라고 하면 1.25 m/s 로 오르라는 말이 된다
+  rig.alive(0.5);
+  rig.device.gps({0, 0, 0});
+  CHECK((*rig.device.position() == ground));
+}
+
+SRF_TEST(a_drone_that_is_left_out_is_not_where_the_plan_puts_it) {
+  Rig rig;
+  Plan plan = flight(5.0);
+  plan.from = {{0, 0, 0}, {0, 0.3, 1}}, plan.scenes[0].points = {{0, 0, 1}, {0, 0.6, 1}}, plan.without = {"d2"};
+  rig.tell(plan);
+  rig.alive(2.0);
+  CHECK(far(*rig.device.position(), {0, 0, 1}) < 0.02);
+}
+
 SRF_TEST(a_silent_neighbor_is_where_the_plan_puts_it) {
   Rig rig;
   Plan plan = flight(5.0);
-  plan.from[1] = {0, 0.3, 1}, plan.freeze = true, plan.scenes.clear();  // 둘 다 그 자리에, 너무 가깝다
+  plan.from = {{0, 0, 0}, {0, 0.3, 0}}, plan.scenes[0].points = {{0, 0, 1}, {0, 0.6, 1}};  // 떠나는 자리가 너무 가깝다
   rig.tell(plan);
-  rig.alive(1.0);  // 조장은 d2 를 말하지 않는다
+  rig.alive(0.6);  // 조장은 d2 를 말하지 않는다
   CHECK((*rig.device.position())[1] < -0.02);
 }
 

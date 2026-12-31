@@ -65,6 +65,7 @@ SwarmLeaderNode::SwarmLeaderNode(srf_engine::Context& context, const std::string
 }
 
 void SwarmLeaderNode::hear(const std::string& unit, const Vec3& at, double age) {
+  if (!std::isfinite(at[0]) || !std::isfinite(at[1]) || !std::isfinite(at[2])) return;  // 자리를 모르는 드론은 조용한 드론이다
   const double when = steady() - std::max(0.0, age);
   if (auto& seen = seen_[unit]; when > seen.when) seen = {at, when};
 }
@@ -80,12 +81,18 @@ void SwarmLeaderNode::announce(const char* level, const char* kind, std::size_t 
 
 Plan SwarmLeaderNode::plan_of(const Json& json) const {
   Plan plan = Plan::from_json(json, true);
+  plan.leader = context().name(), plan.start = plan.ordered = wall(), plan.alone = alone_;
+  bool known = false;
   for (const auto& unit : plan.units) {
     const auto at = seen_.find(unit);
-    if (at == seen_.end() || steady() - at->second.when > kGone) throw std::invalid_argument("no such drone: " + unit);
-    plan.from.push_back(at->second.at);
+    // 정지는 조용한 드론 하나 때문에 거절하지 않는다: 나머지가 안 선다. 모르는 이름도 빼지 않는다: 조장마다 아는 드론이 달라도 같은 id 의 계획에는 같은 드론이 있어야, 어느 조장의 판이 남아도 모두 선다
+    if (!plan.freeze && (at == seen_.end() || steady() - at->second.when > kGone)) throw std::invalid_argument("no such drone: " + unit);
+    plan.from.push_back(at == seen_.end() ? Vec3{} : at->second.at);
+    const auto doing = doing_.find(unit);
+    known = known || at != seen_.end() || doing != doing_.end();
+    if (doing != doing_.end()) plan.ordered = std::max(plan.ordered, flights_.at(doing->second.first).plan().ordered + 0.001);  // 앞선 시계의 조장이 낸 계획에도 지지 않는다
   }
-  plan.leader = context().name(), plan.start = plan.ordered = wall(), plan.alone = alone_;
+  if (!known) throw std::invalid_argument("no such drone: " + plan.units.front());
   return Plan::from_json(*Json::parse(plan.to_json().dump()), false);  // 글로 옮긴 것으로 셈한다: 받는 조장과 끝자리까지 같게
 }
 
@@ -264,7 +271,7 @@ void SwarmLeaderNode::tick() {
     if (mine.count(name) != 0) {
       auto doing = doing_.find(name);
       if (doing != doing_.end())
-        if (const auto& without = flights_.at(doing->second.first).plan().without; std::count(without.begin(), without.end(), name) != 0) doing = doing_.end();
+        if (const Plan& plan = flights_.at(doing->second.first).plan(); plan.freeze || std::count(plan.without.begin(), plan.without.end(), name) != 0) doing = doing_.end();  // 드론이 스스로 고른 자리에 있다
       Flight::Sample sample{seen.at, {}};
       if (doing != doing_.end()) sample = flights_.at(doing->second.first).at(doing->second.second, time);
       one["goal"] = doing == doing_.end() ? Json(nullptr) : triple(sample.at);  // 시킨 것이 없으면 있던 자리에
