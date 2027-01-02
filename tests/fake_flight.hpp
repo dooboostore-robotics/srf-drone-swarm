@@ -5,7 +5,7 @@
 #include <mutex>
 #include <optional>
 
-#include "srf_drone_swarm/flight_base_hardware.hpp"
+#include "srf_drone_swarm/hardware/flight_base_hardware.hpp"
 
 inline double steady() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 

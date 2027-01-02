@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Breaking**: the headers are in the folders that all drivers have: `flight_base_hardware.hpp`, `light_base_hardware.hpp`, `battery_base_hardware.hpp` are in `srf_drone_swarm/hardware/`. Classes are unchanged.
 - **Breaking**: one pattern for the names of all drivers: `FlightDevice` → `FlightBaseHardware`, `LightDevice` → `LightBaseHardware`, `BatteryDevice` → `BatteryBaseHardware`, `MavlinkFlight` → `MavlinkFlightHardware`, `MavlinkBattery` → `MavlinkBatteryHardware`, `SimulatedFlight` → `SimulatedFlightHardware`, `SimulatedLight` → `SimulatedLightHardware`, `SimulatedBattery` → `SimulatedBatteryHardware`, and their files likewise (`..._hardware`, `..._sensor`).
 
 ### Added

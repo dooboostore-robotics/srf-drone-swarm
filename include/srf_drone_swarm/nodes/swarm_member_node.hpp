@@ -5,9 +5,9 @@
 #include <optional>
 #include <string>
 
-#include "srf_drone_swarm/battery_base_hardware.hpp"
-#include "srf_drone_swarm/flight_base_hardware.hpp"
-#include "srf_drone_swarm/light_base_hardware.hpp"
+#include "srf_drone_swarm/hardware/battery_base_hardware.hpp"
+#include "srf_drone_swarm/hardware/flight_base_hardware.hpp"
+#include "srf_drone_swarm/hardware/light_base_hardware.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_tf/tf_topics.hpp"
